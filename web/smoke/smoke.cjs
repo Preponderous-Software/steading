@@ -154,7 +154,8 @@ function colourCount(png) {
   if (!(await until((st) => st.paused)).paused) await fail('the Pause button did not pause');
 
   // The loading shell finished; and without WebGL 2 it shows the trailer (or
-  // its still) and says why, and the engine never downloads.
+  // its still) and says why, and the engine never downloads (a started
+  // .wasm request is cancelled).
   {
     await page.waitForFunction(() => { const r = document.querySelector('.sk-loader'); return r && r.hidden; }, null, { timeout: 10000 }).catch(() => {});
     const shell = await page.evaluate(() => {
@@ -169,8 +170,18 @@ function colourCount(png) {
       HTMLCanvasElement.prototype.getContext = function (t, o) { return t === 'webgl2' ? null : get.call(this, t, o); };
     });
     const p2 = await bare.newPage();
+    // From Strata v0.10.0 the loader starts the .wasm download before its
+    // WebGL 2 probe (so the two overlap on a phone) and cancels it when the
+    // probe fails. So a .wasm request may start, but it must be cancelled,
+    // never finish; the glue must not be asked for at all.
     const engine = [];
-    p2.on('request', (r) => { if (/steading\.(wasm|js)$/.test(r.url())) engine.push(r.url()); });
+    const wasmStarted = new Set(), wasmCancelled = new Set(), wasmFinished = new Set();
+    p2.on('request', (r) => {
+      if (/steading\.js$/.test(r.url())) engine.push(r.url());
+      if (/steading\.wasm$/.test(r.url())) wasmStarted.add(r);
+    });
+    p2.on('requestfailed', (r) => { if (wasmStarted.has(r)) wasmCancelled.add(r); });
+    p2.on('requestfinished', (r) => { if (wasmStarted.has(r)) { wasmFinished.add(r); engine.push(r.url() + ' (finished)'); } });
     await p2.goto(url, { waitUntil: 'commit' });
     await p2.waitForFunction(() => window.StrataLoader && StrataLoader.state === 'fallback', null, { timeout: 30000 });
     const fb = await p2.evaluate(() => {
@@ -179,8 +190,12 @@ function colourCount(png) {
     });
     await p2.screenshot({ path: path.join(outDir, 'no-webgl2.png') });
     if (!/WebGL 2/.test(fb.text) || fb.wide) await fail('without WebGL 2 the shell did not say why: ' + JSON.stringify(fb));
-    if (engine.length) await fail('without WebGL 2 the engine still downloaded: ' + engine.join(', '));
-    console.log('ok: without WebGL 2 the shell ' + (fb.media ? 'shows the trailer and ' : '') + 'says why, and nothing of the engine downloads');
+    // The cancellation is reported a moment after the fallback shows.
+    for (let i = 0; i < 50 && wasmCancelled.size + wasmFinished.size < wasmStarted.size; i++) await p2.waitForTimeout(100);
+    if (engine.length || wasmCancelled.size !== wasmStarted.size)
+      await fail('without WebGL 2 the engine still downloaded: ' + (engine.join(', ') || `${wasmStarted.size - wasmCancelled.size} .wasm request(s) not cancelled`));
+    console.log('ok: without WebGL 2 the shell ' + (fb.media ? 'shows the trailer and ' : '') + 'says why, and nothing of the engine downloads' +
+      (wasmStarted.size ? ' (the started .wasm request was cancelled)' : ''));
     await bare.close();
   }
 

@@ -4,6 +4,8 @@
 web/strata-kit/strata-loader.js      strata:web/kit/strata-loader.js
 web/strata-kit/LICENSE               strata:LICENSE
 # Page glue for a classic Emscripten build, first written in orrery; this is the
-# variant for Strata's v0.7-v0.9 loader, which hands the factory wasmBinary.
-web/strata-boot.js                   Preponderous-Software/orrery@8d2c090d3e21c75a3a696f6eb1c016eef2e1ef79:web/strata-boot.js
+# variant from orrery#58, which takes either handoff of the loader: wasmBinary
+# (Strata v0.7-v0.9, or a .wasm not served as application/wasm) or
+# instantiateWasm around the module it compiled while streaming (v0.10.0+).
+web/strata-boot.js                   Preponderous-Software/orrery@88d90ec65bd16bac63dbd23034d9b9267afca704:web/strata-boot.js
 web/strata_page.cmake                Preponderous-Software/orrery@8d2c090d3e21c75a3a696f6eb1c016eef2e1ef79:web/strata_page.cmake
