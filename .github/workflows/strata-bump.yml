@@ -19,6 +19,6 @@ jobs:
     with:
       cmake-prefix: STEADING
       ref-files: strata.ref
-      ci-workflows: ci.yml
+      ci-workflows: ci.yml browser.yml
     secrets:
       BUMP_TOKEN: ${{ secrets.BUMP_TOKEN }}
