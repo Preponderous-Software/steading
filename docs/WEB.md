@@ -82,6 +82,7 @@ the path (absolute in time, so runs on different devices are comparable).
 `.github/workflows/browser.yml` builds the page, runs the rules tests under Node, and smoke-tests the page in
 headless Chromium (SwiftShader) on a desktop viewport and the iPhone 13 profile with `web/smoke/smoke.cjs`. The
 smoke test checks the fingerprint, that the canvas draws, a mouse drag, a touch tap and the buttons, then uploads
-the screenshots. `web/smoke/bench.cjs` checks that a short `?bench` run finishes and shows its card on both
+the screenshots. Its harness (Chromium, `fail`, `status`, `until`, `colourCount` and the loading shell's checks) is
+Strata's web kit `smoke/`, vendored in `web/strata-kit/smoke/` through `web/strata-kit/SOURCES`. `web/smoke/bench.cjs` checks that a short `?bench` run finishes and shows its card on both
 profiles (it keeps no numbers: SwiftShader draws on the CPU). When the repository variable `ARCADE_ENABLED` is `true`, a push to `main` deploys the page to
 arcade with `Stephenson-Software/arcade-deploy` and the `ARCADE_TOKEN` secret.
