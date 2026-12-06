@@ -30,7 +30,7 @@ jobs:
               flags: "-fsanitize=address,undefined -fno-sanitize-recover=all -fno-omit-frame-pointer" }
           - { name: msvc, os: windows-2022, cc: "", cxx: "", flags: "" }
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Configure
         shell: bash
         env:
@@ -66,7 +66,7 @@ jobs:
           grep -q '1000: "09826a6da618223a"' replay.usda
       - name: Upload the replay
         if: matrix.name == 'gcc-13'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: steading-replay-seed42
           path: steading-seed42.usdc
@@ -92,7 +92,7 @@ jobs:
             libx11-dev libxext-dev libxcursor-dev libxi-dev libxfixes-dev libxrandr-dev libxss-dev \
             libegl1 libegl-mesa0 libgl1-mesa-dri libgl1
 
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check out the pinned Strata
         run: |
@@ -105,7 +105,7 @@ jobs:
 
       - name: Restore the OpenUSD prebuilt
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: openusd-dist
           key: ${{ env.OPENUSD_KEY }}
@@ -157,7 +157,7 @@ jobs:
           print(f"{len(shared)} shared samples from tick {shared[0]}: identical state hashes")
           PY
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: steading-screenshots
@@ -174,7 +174,7 @@ jobs:
       run:
         shell: bash
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Check out the pinned Strata
         run: |
@@ -187,7 +187,7 @@ jobs:
 
       - name: Restore the OpenUSD prebuilt
         id: cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: openusd-dist
           key: ${{ env.OPENUSD_KEY }}
