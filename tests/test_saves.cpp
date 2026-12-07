@@ -8,6 +8,7 @@
 //  - player orders (designations, hut plans) survive a save;
 //  - mods change stats and looks, a mod mismatch is refused, a forced load
 //    keeps the colony and reverts the stats;
+//  - a prefab stat out of range (NaN included) is refused when stats are read;
 //  - a damaged latest save falls back to the previous one, loudly;
 //  - a colony started on a real map (a world package) saves and reloads exactly,
 //    with no need for the package afterwards.
@@ -17,6 +18,7 @@
 #include <fstream>
 #include <string>
 #include <utility>
+#include <vector>
 
 #include "bridge/bridge.h"
 #include "bridge/session.h"
@@ -191,6 +193,39 @@ int main(int argc, char** argv) {
         CHECK(none->stats().hutWoodCost == 20);
         auto unknown = Session::open({kGame, freshDir("unknown"), {"no_such_mod"}}, &err);
         CHECK_MSG(!unknown && err.find("not installed") != std::string::npos, err);
+    }
+
+    SECTION("readStats refuses an out-of-range prefab stat, NaN included");
+    {
+        const std::string sd = freshDir("stats");
+        const auto content = bridge::contentLayers(kGame);
+        auto layer = [&](const std::string& name, const std::string& attr, const std::string& value) {
+            const std::string path = sd + "/" + name + ".usda";
+            std::ofstream f(std::filesystem::u8path(path), std::ios::trunc);
+            f << "#usda 1.0\n\nover \"Prefabs\"\n{\n    over \"Hut\"\n    {\n        double colony:stats:" << attr
+              << " = " << value << "\n    }\n}\n";
+            strata::save::ModRef m;
+            m.id = name;
+            m.layers = {path};
+            return std::vector<strata::save::ModRef>{m};
+        };
+        Stats s;
+        std::string err;
+        CHECK_MSG(bridge::readStats(content, layer("ok", "woodCost", "12"), s, &err), err);
+        CHECK(s.hutWoodCost == 12);
+        const std::pair<const char*, const char*> refused[] = {
+            {"woodCost", "nan"}, {"capacity", "nan"}, {"woodCost", "0"},
+            {"capacity", "-1"},  {"woodCost", "inf"}, {"capacity", "2000000"},
+        };
+        int n = 0;
+        for (const auto& [attr, value] : refused) {
+            Stats before = s;
+            err.clear();
+            CHECK_MSG(!bridge::readStats(content, layer("bad" + std::to_string(n++), attr, value), s, &err),
+                      std::string(attr) + " = " + value + " was accepted");
+            CHECK_MSG(err == "a prefab stat is out of range", std::string(attr) + " = " + value + ": " + err);
+            CHECK(s.hutWoodCost == before.hutWoodCost && s.hutCapacity == before.hutCapacity);
+        }
     }
 
     SECTION("a damaged latest save falls back to the previous one, loudly");
