@@ -213,8 +213,10 @@ bool readStats(const std::vector<std::string>& content, const std::vector<strata
         vs.ClearVariantSelection();
     }
     if (!ok) return setErr(err, "a prefab stat is missing or mistyped"), false;
-    if (out.hutWoodCost < 1 || out.hutWoodCost > 1e6 || out.hutCapacity < 0 || out.hutCapacity > 1e6 ||
-        out.regrowSummer < 0 || out.regrowSummer > 1000 || out.regrowWinter < 0 || out.regrowWinter > 1000)
+    // Written as "not in range" so a NaN, which fails every comparison, is refused too.
+    auto within = [](double v, double lo, double hi) { return v >= lo && v <= hi; };
+    if (!within(out.hutWoodCost, 1, 1e6) || !within(out.hutCapacity, 0, 1e6) || !within(out.regrowSummer, 0, 1000) ||
+        !within(out.regrowWinter, 0, 1000))
         return setErr(err, "a prefab stat is out of range"), false;
     s = out;
     return true;
