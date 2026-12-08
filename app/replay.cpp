@@ -101,7 +101,12 @@ int main(int argc, char** argv) {
     opt.source = "steading-replay";
     for (int i = 1; i < argc; ++i) {
         const std::string k = argv[i];
-        auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+        bool missing = false;  // a flag at the end of the line with its value left off
+        auto val = [&]() -> std::string {
+            if (i + 1 < argc) return argv[++i];
+            missing = true;
+            return "";
+        };
         if (k == "--new") { fresh = true; gen.seed = std::strtoull(val().c_str(), nullptr, 10); }
         else if (k == "--size") gen.width = gen.height = std::atoi(val().c_str());
         else if (k == "--settlers") gen.settlers = std::atoi(val().c_str());
@@ -118,6 +123,10 @@ int main(int argc, char** argv) {
         else if (k == "--title") opt.title = val();
         else if (k == "--out") out = val();
         else return usage();
+        if (missing) {
+            std::fprintf(stderr, "steading-replay: %s needs a value\n", k.c_str());
+            return 2;
+        }
     }
     if (out.empty() || fresh == !slot.empty() || opt.ticks < 0 || opt.every < 1) return usage();
     std::vector<replay::Sample> samples;

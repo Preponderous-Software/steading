@@ -18,8 +18,10 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <exception>
 #include <future>
 #include <sstream>
+#include <stdexcept>
 #include <string>
 #include <vector>
 
@@ -87,7 +89,12 @@ void status(const Session& s, const char* note = "") {
 bool parse(int argc, char** argv, Args& a) {
     for (int i = 1; i < argc; ++i) {
         const std::string k = argv[i];
-        auto val = [&]() -> std::string { return i + 1 < argc ? argv[++i] : ""; };
+        bool missing = false;  // a flag at the end of the line with its value left off
+        auto val = [&]() -> std::string {
+            if (i + 1 < argc) return argv[++i];
+            missing = true;
+            return "";
+        };
         if (k == "--slot") a.slot = val();
         else if (k == "--game-dir") a.gameDir = val();
         else if (k == "--new") { a.fresh = true; a.gen.seed = std::strtoull(val().c_str(), nullptr, 10); }
@@ -116,6 +123,10 @@ bool parse(int argc, char** argv, Args& a) {
                          "                [--map DIR] [--mods a,b] [--force-mods] [--headless --ticks N --screenshot out.png]\n"
                          "                [--frames DIR --frame-every N --width W --height H --zoom Z] [--fly]\n",
                          k.c_str());
+            return false;
+        }
+        if (missing) {
+            std::fprintf(stderr, "steading: %s needs a value\n", k.c_str());
             return false;
         }
     }
@@ -147,7 +158,12 @@ int main(int argc, char** argv) {
                 err = e.what();
             }
         } else {
-            made = session->newGame(a.gen, &err);
+            try {
+                made = session->newGame(a.gen, &err);
+            } catch (const std::invalid_argument& e) {  // generate() refuses a map under 8x8 or a negative settler count
+                std::fprintf(stderr, "steading: new game: %s\n", e.what());
+                return 2;
+            }
         }
         if (!made) {
             std::fprintf(stderr, "steading: new game: %s\n", err.c_str());

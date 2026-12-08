@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <exception>
+#include <stdexcept>
 #include <string>
 
 #include "colony/generate.h"
@@ -28,7 +29,14 @@ int main(int argc, char** argv) {
                 std::fprintf(stderr, "%s needs a value\n", flag);
                 std::exit(2);
             }
-            return std::strtol(argv[++i], nullptr, 10);
+            const char* v = argv[++i];
+            char* end = nullptr;
+            const long n = std::strtol(v, &end, 10);
+            if (end == v || *end != '\0') {
+                std::fprintf(stderr, "steading-sim: %s needs a number, got \"%s\"\n", flag, v);
+                std::exit(2);
+            }
+            return n;
         };
         const std::string a = argv[i];
         if (a == "--seed") p.seed = static_cast<uint64_t>(next("--seed"));
@@ -36,7 +44,13 @@ int main(int argc, char** argv) {
         else if (a == "--settlers") p.settlers = static_cast<int32_t>(next("--settlers"));
         else if (a == "--max") p.maxSettlers = static_cast<int32_t>(next("--max"));
         else if (a == "--ticks") ticks = next("--ticks");
-        else if (a == "--map" && i + 1 < argc) map = argv[++i];
+        else if (a == "--map") {
+            if (i + 1 >= argc) {
+                std::fprintf(stderr, "--map needs a value\n");
+                return 2;
+            }
+            map = argv[++i];
+        }
         else {
             std::fprintf(stderr, "usage: steading-sim [--seed N] [--size N] [--settlers N] [--max N] [--ticks N] [--map DIR]\n");
             return 2;
@@ -44,7 +58,12 @@ int main(int argc, char** argv) {
     }
     Colony c;
     if (map.empty()) {
-        c = generate(p);
+        try {
+            c = generate(p);
+        } catch (const std::invalid_argument& e) {  // a map under 8x8 or a negative settler count
+            std::fprintf(stderr, "steading-sim: %s\n", e.what());
+            return 2;
+        }
     } else {
         MapPackage pkg;
         std::string err;

@@ -54,6 +54,11 @@ jobs:
           "$bin" --ticks 1000
           "$bin" --settlers 1000 --max 1000 --size 160 --ticks 300
           "$bin" --map tests/maps/island --ticks 1000
+          # A rejected value or a flag with its value left off is a message and exit 2, not a crash.
+          for bad in "--size 4" "--settlers -1" "--size abc" "--ticks"; do
+            set +e; "$bin" $bad; code=$?; set -e
+            [ "$code" -eq 2 ] || { echo "steading-sim $bad exited $code, expected 2"; exit 1; }
+          done
       - name: History replay (usd-replay/1)
         if: matrix.name == 'gcc-13'
         run: |
