@@ -127,6 +127,7 @@ bool Session::newGame(const Colony& c, std::string* err) {
 }
 
 strata::save::LoadResult Session::load(const strata::save::LoadOptions& opt) {
+    lastLoad_ = opt;
     auto r = slot_->load(opt);
     if (!r.ok) return r;
     Colony c;

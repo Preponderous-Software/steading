@@ -27,6 +27,8 @@ public:
     bool newGame(const GenParams& p, std::string* err);     // refuses if the slot has a game
     bool newGame(const Colony& c, std::string* err);        // the same, from a colony made elsewhere (a real map)
     strata::save::LoadResult load(const strata::save::LoadOptions& opt = {});
+    // Loads again with the options of the last load() (e.g. allowModMismatch from --force-mods).
+    strata::save::LoadResult reload() { return load(lastLoad_); }
     strata::save::SaveResult save();                        // synchronous
     std::future<strata::save::SaveResult> saveAsync();      // snapshot here, write on a worker
 
@@ -41,6 +43,7 @@ private:
     Session() = default;
     Options opt_;
     std::unique_ptr<strata::save::Slot> slot_;
+    strata::save::LoadOptions lastLoad_;
     std::vector<std::string> modIds_;
     std::vector<strata::save::ModRef> mods_;
     std::vector<std::string> content_;
