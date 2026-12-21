@@ -3,6 +3,6 @@
   "private": true,
   "description": "Headless Chromium smoke test for steading's browser build",
   "dependencies": {
-    "playwright": "1.66.0"
+    "playwright": "1.66.1"
   }
 }
