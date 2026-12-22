@@ -7,7 +7,7 @@
 //    200 more ticks;
 //  - player orders (designations, hut plans) survive a save;
 //  - mods change stats and looks, a mod mismatch is refused, a forced load
-//    keeps the colony and reverts the stats;
+//    keeps the colony and reverts the stats, and a reload keeps the forced choice;
 //  - a prefab stat out of range (NaN included) is refused when stats are read;
 //  - a damaged latest save falls back to the previous one, loudly;
 //  - a colony started on a real map (a world package) saves and reloads exactly,
@@ -191,6 +191,14 @@ int main(int argc, char** argv) {
         std::string why;
         CHECK_MSG(l.ok && equal(none->colony(), saved, &why), l.error + why);
         CHECK(none->stats().hutWoodCost == 20);
+        // F9: a reload keeps the forced choice of the load before it.
+        for (int t = 0; t < 50; ++t) none->tick();
+        l = none->reload();
+        CHECK_MSG(l.ok && equal(none->colony(), saved, &why), l.error + why);
+        l = none->load();
+        CHECK_MSG(!l.ok && l.error.find("mod list differs") != std::string::npos, l.error);
+        l = none->reload();
+        CHECK_MSG(!l.ok && l.error.find("mod list differs") != std::string::npos, l.error);
         auto unknown = Session::open({kGame, freshDir("unknown"), {"no_such_mod"}}, &err);
         CHECK_MSG(!unknown && err.find("not installed") != std::string::npos, err);
     }

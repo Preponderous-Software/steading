@@ -117,7 +117,7 @@ prefab stats and looks (see `mods/cheap_huts` and `mods/frost_huts`).
 
 The same seed at tick 400, without and with `--mods frost_huts`: one USD layer repaints the huts and raises their
 capacity, so the colony also builds fewer of them. The save records the load order, and loading
-with a different set or order is refused unless `--force-mods` is given.
+with a different set or order is refused unless `--force-mods` is given (F9 reloads with the same choice).
 
 ## History replays
 

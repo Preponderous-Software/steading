@@ -320,7 +320,7 @@ int main(int argc, char** argv) {
                 else if (e.scancode == kF9) {
                     if (pending.valid()) pending.wait();
                     pollSave();
-                    auto r = session->load();
+                    auto r = session->reload();
                     for (const auto& x : r.warnings) std::printf("warning: %s\n", x.c_str());
                     std::printf("%s\n", r.ok ? "reloaded the last save" : ("reload failed: " + r.error).c_str());
                 }
