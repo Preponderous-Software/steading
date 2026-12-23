@@ -29,17 +29,28 @@
 #include <string>
 #include <vector>
 
+#include <emscripten/em_js.h>
 #include <emscripten/emscripten.h>
 #include <emscripten/html5.h>
 
 #include "colony/generate.h"
 #include "colony/looks.h"
+#include "colony/milestones.h"
 #include "colony/stats.h"
 #include "colony/systems.h"
 #include "scene.h"
 #include "strata/strata.hpp"
 
 using namespace steading;
+
+// Tells the arcade's page how far the player got (milestones.h). Nothing
+// listens anywhere else, and it never reaches into the game.
+EM_JS(void, arcadeReached, (const char* id), {
+    try {
+        window.dispatchEvent(new CustomEvent("arcade:reached", {detail: UTF8ToString(id)}));
+    } catch (e) {
+    }
+});
 
 namespace {
 
@@ -72,6 +83,8 @@ struct Game {
     double acc = 0, last = 0;
     bool held[kMaxScancode] = {};
     std::string message;  // the last order's result, shown by the page
+    Milestones milestones;
+    bool ordered = false;  // this colony has had an order
     std::string statusJson;
 };
 
@@ -93,6 +106,8 @@ void startColony(uint64_t seed) {
     g->fly = app::flyFrom(g->view);
     g->paused = g->dragging = g->looking = g->keepPlaying = false;
     g->acc = 0;
+    g->ordered = false;
+    g->milestones.start(milestonesReached(g->colony, false));
     say("new colony, seed " + std::to_string(seed));
 }
 
@@ -126,8 +141,12 @@ void hutAt(int tx, int ty) {
     if (!g->colony.grid.inBounds(tx, ty)) return;
     std::string why;
     if (cancelPlan(g->colony, g->derived, tx, ty)) say("hut plan cancelled");
-    else if (planHut(g->colony, g->derived, tx, ty, &why)) say("hut planned");
-    else say(why);
+    else if (planHut(g->colony, g->derived, tx, ty, &why)) {
+        g->ordered = true;
+        say("hut planned");
+    } else {
+        say(why);
+    }
 }
 
 void handle(const StrataEvent& e) {
@@ -160,6 +179,7 @@ void handle(const StrataEvent& e) {
         pick(e.x, e.y, tx, ty);  // released above the horizon: just the start tile
         const bool clear = g->tool == kClear || (e.modifiers & kCtrl) != 0;
         const int n = designate(g->colony, g->dragX, g->dragY, tx, ty, !clear);
+        g->ordered = g->ordered || (!clear && n > 0);
         say(std::string(clear ? "cleared " : "designated ") + std::to_string(n) + " tile(s)");
         g->dragging = false;
     }
@@ -222,6 +242,7 @@ void frame(void*) {
     const double elapsed = now - g->last;
     g->last = now;
     simulate(elapsed);
+    g->milestones.watch(milestonesReached(g->colony, g->ordered), [](const char* id) { arcadeReached(id); });
     draw();
 }
 
