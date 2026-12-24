@@ -35,16 +35,20 @@ const FINGERPRINT = '09826a6da618223a';  // seed 42, 64x64, 30 settlers, 1000 ti
   console.log('wasm fingerprint (seed 42, 1000 ticks): ' + fp);
   if (fp !== FINGERPRINT) await fail(`fingerprint ${fp}, expected ${FINGERPRINT}`);
 
-  // A first visit opens with the goal card; Start puts it away.
+  // A first visit opens with the goal card, and the colony waits behind it; Start puts it away and sets it going.
   if (!(await page.locator('#help.first').isVisible())) await fail('the goal card did not show on a first visit');
+  const waiting = await status();
+  await page.waitForTimeout(1500);
+  if (!waiting.paused || (await status()).tick !== waiting.tick) await fail('the colony did not wait behind the goal card');
   await page.locator('#helpClose').click();
   if (await page.locator('#help').isVisible()) await fail('Start did not close the goal card');
+  if ((await until((st) => !st.paused)).paused) await fail('Start did not set the colony going');
 
   let s = await status();
   if (s.seed !== 42) await fail('seed from the URL was not used: ' + s.seed);
   await page.waitForTimeout(1500);
   const t0 = (await status()).tick;
-  if (t0 < 1) await fail('the colony does not tick in real time');
+  if (t0 <= waiting.tick) await fail('the colony does not tick in real time');
 
   await page.evaluate(() => window.steading.advance(300));
   await page.waitForTimeout(800);
@@ -59,9 +63,9 @@ const FINGERPRINT = '09826a6da618223a';  // seed 42, 64x64, 30 settlers, 1000 ti
     // Touch: pick the Hut tool and tap the map.
     await page.locator('[data-tool="2"]').tap();
     await page.touchscreen.tap(cx + 30, cy + 30);
-    s = await until((st) => !/new colony/.test(st.message));
+    s = await until((st) => !/new colony|^playing/.test(st.message));
     console.log('after a tap with the Hut tool: ' + s.message);
-    if (!/hut|wood|water|occupied|tile|bounds|stand|place/i.test(s.message) || /new colony/.test(s.message))
+    if (!/hut|wood|water|occupied|tile|bounds|stand|place/i.test(s.message) || /new colony|^playing/.test(s.message))
       await fail('a tap did not reach the game: ' + s.message);
   } else {
     await page.mouse.move(cx - 120, cy - 80);
