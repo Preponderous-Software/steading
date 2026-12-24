@@ -205,6 +205,12 @@
     $('help').style.display = 'block';
   }
 
+  // The first card holds the colony still, and Start sets it going. Someone
+  // who pressed Resume meanwhile is left with it running.
+  function setPaused(on) {
+    if (JSON.parse(call.status()).paused !== on) { call.togglePause(); refresh(); }
+  }
+
   function newColony() {
     bannerShown = false; lastOutcome = 'playing';
     $('banner').style.display = 'none';
@@ -231,6 +237,7 @@
     $('helpBtn').addEventListener('click', function () { showHelp(false); });
     $('helpClose').addEventListener('click', function () {
       $('help').style.display = 'none';
+      if ($('help').classList.contains('first')) setPaused(false);
       try { localStorage.setItem('steading-seen-start', '1'); } catch (e) {}
     });
     document.querySelectorAll('#pad [data-key]').forEach(function (b) {
@@ -273,7 +280,7 @@
       refresh();
       var seen = false;
       try { seen = localStorage.getItem('steading-seen-start') === '1'; } catch (e) {}
-      if (!seen && !(window.StrataBench && StrataBench.requested)) showHelp(true);
+      if (!seen && !(window.StrataBench && StrataBench.requested)) { showHelp(true); setPaused(true); }
       if (window.StrataBench && StrataBench.requested) {
         // The free camera turns once around the map, dipping lower and closer
         // halfway; the colony runs at its usual speed.
