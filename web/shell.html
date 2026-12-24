@@ -49,6 +49,13 @@
   #help li { margin: 3px 0; }
   kbd { background: #2a3327; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; font-size: 12px; }
   .row { display: flex; gap: 8px; justify-content: center; margin-top: 10px; flex-wrap: wrap; }
+  #helpClose { min-width: 120px; min-height: 44px; }
+  /* The first visit: the goal and the first move, not the whole list ("?" has that). */
+  #help p { margin: 6px 0; }
+  #help .first, #help.first .full { display: none; }
+  #help.first { width: min(92vw, 380px); }
+  #help.first .first { display: block; }
+  #help.first #helpClose { background: var(--btn-on); border-color: var(--accent); }
   @media (max-width: 640px) {
     .note { margin-left: 0; flex-basis: 100%; white-space: normal; }
     .stat.opt { display: none; }
@@ -110,6 +117,11 @@
 
 <div id="help" role="dialog" aria-labelledby="helpTitle">
   <h2 id="helpTitle">How to play</h2>
+  <div class="first">
+    <p>Keep your settlers alive through <b>five winters</b>, or grow to <b>60 settlers</b>.</p>
+    <p>They work on their own. To start, drag across trees, rocks or berries to have those gathered first.</p>
+  </div>
+  <div class="full">
   Keep the settlers alive through <b>five winters</b>, or grow to <b>60 settlers</b>. They gather wood, stone and
   berries on their own and build huts when there is wood to spare. Nothing grows back in winter.
   <ul>
@@ -121,6 +133,7 @@
   </ul>
   This browser build saves nothing: closing or reloading the tab ends the colony. The desktop game
   (<a href="https://github.com/Preponderous-Software/steading" style="color:var(--accent)">source</a>) has saves.
+  </div>
   <div class="row"><button id="helpClose">Play</button></div>
 </div>
 
@@ -184,6 +197,14 @@
     }
   }
 
+  // first: the short card a first visit opens with; "?" shows the whole list.
+  function showHelp(first) {
+    $('help').classList.toggle('first', first);
+    $('helpTitle').textContent = first ? 'Your colony' : 'How to play';
+    $('helpClose').textContent = first ? 'Start' : 'Play';
+    $('help').style.display = 'block';
+  }
+
   function newColony() {
     bannerShown = false; lastOutcome = 'playing';
     $('banner').style.display = 'none';
@@ -207,8 +228,11 @@
     $('keepPlaying').addEventListener('click', function () {
       $('banner').style.display = 'none'; call.togglePause(); refresh();
     });
-    $('helpBtn').addEventListener('click', function () { $('help').style.display = 'block'; });
-    $('helpClose').addEventListener('click', function () { $('help').style.display = 'none'; });
+    $('helpBtn').addEventListener('click', function () { showHelp(false); });
+    $('helpClose').addEventListener('click', function () {
+      $('help').style.display = 'none';
+      try { localStorage.setItem('steading-seen-start', '1'); } catch (e) {}
+    });
     document.querySelectorAll('#pad [data-key]').forEach(function (b) {
       var k = Number(b.dataset.key);
       var down = function (e) { e.preventDefault(); call.hold(k, 1); };
@@ -247,6 +271,9 @@
       wire();
       sizeCanvas();
       refresh();
+      var seen = false;
+      try { seen = localStorage.getItem('steading-seen-start') === '1'; } catch (e) {}
+      if (!seen && !(window.StrataBench && StrataBench.requested)) showHelp(true);
       if (window.StrataBench && StrataBench.requested) {
         // The free camera turns once around the map, dipping lower and closer
         // halfway; the colony runs at its usual speed.
