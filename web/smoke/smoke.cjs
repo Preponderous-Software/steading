@@ -35,6 +35,11 @@ const FINGERPRINT = '09826a6da618223a';  // seed 42, 64x64, 30 settlers, 1000 ti
   console.log('wasm fingerprint (seed 42, 1000 ticks): ' + fp);
   if (fp !== FINGERPRINT) await fail(`fingerprint ${fp}, expected ${FINGERPRINT}`);
 
+  // A first visit opens with the goal card; Start puts it away.
+  if (!(await page.locator('#help.first').isVisible())) await fail('the goal card did not show on a first visit');
+  await page.locator('#helpClose').click();
+  if (await page.locator('#help').isVisible()) await fail('Start did not close the goal card');
+
   let s = await status();
   if (s.seed !== 42) await fail('seed from the URL was not used: ' + s.seed);
   await page.waitForTimeout(1500);
